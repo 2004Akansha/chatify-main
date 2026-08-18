@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Official Documentation
+    url: https://www.chatifyphp.com/docs
+    about: Installation, configuration, and usage guides
+  - name: Security Policy
+    url: https://github.com/munafio/chatify/blob/main/SECURITY.md
+    about: Report vulnerabilities privately — do not use public issues for exploits
