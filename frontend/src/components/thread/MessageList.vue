@@ -18,8 +18,10 @@ import { displayUserAvatar, displayUserName } from '../../utils/userDisplay'
 import { isPendingMessageId } from '../../utils/outboundMessage'
 import { jumpToMessage } from '../../utils/jumpToMessage'
 import { formatSystemMessage, isSystemMessage } from '../../utils/systemMessage'
+import { parseMessageTable } from '../../utils/parseMessageTable'
 import MessageBubble from './MessageBubble.vue'
 import SystemMessage from './SystemMessage.vue'
+import TableHistoryPanel from './TableHistoryPanel.vue'
 import MessageDateSeparator from './MessageDateSeparator.vue'
 import ScrollToBottomButton from './ScrollToBottomButton.vue'
 import TypingBubble from './TypingBubble.vue'
@@ -32,6 +34,7 @@ import ImageLightbox from '../ui/ImageLightbox.vue'
 import { useChatifyI18n } from '../../composables/useChatifyI18n'
 import { isSavedConversation } from '../../utils/format'
 import { MESSAGE_SCROLL_PIN_KEY } from '../../constants/dom'
+
 
 const configStore = useConfigStore()
 const conversationsStore = useConversationsStore()
@@ -54,6 +57,7 @@ const {
 
 const scrollContainer = ref<HTMLElement | null>(null)
 const threadRoot = inject(THREAD_ROOT_KEY, ref<HTMLElement | null>(null))
+const showTablesPanel = ref(false)
 let markReadTimer: number | null = null
 
 const participantMap = computed(() => {
@@ -95,6 +99,14 @@ const visibleMessages = computed(() => {
     (userId) => contactsStore.isMessagingBlocked(userId),
     configStore.user?.id,
   )
+})
+
+const tableMessages = computed(() => {
+  return visibleMessages.value.filter((message) => {
+    return Boolean(
+      parseMessageTable(message.attributes.body ?? ''),
+    )
+  })
 })
 
 const daySections = computed(() =>
@@ -269,6 +281,16 @@ onMounted(async () => {
     <ChatBackground />
     <ImageLightbox />
 
+    <button
+      v-if="tableMessages.length > 0"
+      type="button"
+      class="tables-button"
+      title="Tables in this chat"
+      @click="showTablesPanel = !showTablesPanel"
+    >
+      ▦
+    </button>
+
     <MessageListSkeleton
       v-if="activeLoading && activeMessages.length === 0 && !activeError"
       class="chatify:relative chatify:z-10"
@@ -384,7 +406,16 @@ onMounted(async () => {
             :avatar-url="typingUsers[0]?.avatarUrl"
           />
         </li>
+              
       </ul>
+
+      <TableHistoryPanel
+  v-if="showTablesPanel && tableMessages.length > 0"
+  :messages="tableMessages"
+  @jump-to="onJumpTo"
+  @close="showTablesPanel = false"
+/>
+      
 
       <Teleport v-if="threadRoot" :to="threadRoot">
         <Transition name="chatify-scroll-bottom">
@@ -398,3 +429,40 @@ onMounted(async () => {
     </template>
   </div>
 </template>
+<style scoped>
+.tables-button {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 30;
+
+  width: 36px;
+  height: 36px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+
+  background: #ffffff;
+
+  color: #475569;
+
+  font-size: 18px;
+
+  cursor: pointer;
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.tables-button:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+</style>

@@ -4,6 +4,7 @@ import { MESSAGE_SCROLL_PIN_KEY } from '../../constants/dom'
 import { useConfigStore } from '../../stores/config'
 import type { LinkPreview } from '../../types'
 import { firstLinkUrl, linkify } from '../../utils/linkify'
+import { parseMessageTable } from '../../utils/parseMessageTable'
 import {
   getLinkPreview,
   hasLinkPreviewData,
@@ -12,55 +13,16 @@ import {
 import LinkPreviewCard from './LinkPreviewCard.vue'
 import LinkPreviewSkeleton from './LinkPreviewSkeleton.vue'
 
+
 const props = defineProps<{
   body: string
 }>()
 
 const showOriginal = ref(false)
 
-interface ParsedTable {
-  headers: string[]
-  values: string[]
-}
-
-const parsedTable = computed<ParsedTable | null>(() => {
-  const text = props.body.trim()
-
-  if (!text) {
-    return null
-  }
-
-  // Find key:value pairs such as:
-  // Name:Akansha Age:22 City:Nagpur
-  const regex =
-    /([A-Za-z][A-Za-z0-9 _-]{0,30})\s*:\s*(.*?)(?=\s+[A-Za-z][A-Za-z0-9 _-]{0,30}\s*:|$)/g
-
-  const headers: string[] = []
-  const values: string[] = []
-
-  let match: RegExpExecArray | null
-
-  while ((match = regex.exec(text)) !== null) {
-    const key = match[1].trim()
-    const value = match[2].trim()
-
-    if (key && value) {
-      headers.push(key)
-      values.push(value)
-    }
-  }
-
-  // A normal message containing only one colon
-  // should remain a normal message.
-  if (headers.length < 2) {
-    return null
-  }
-
-  return {
-    headers,
-    values,
-  }
-})
+const parsedTable = computed(() =>
+  parseMessageTable(props.body),
+)
 
 const configStore = useConfigStore()
 const scrollPin = inject(MESSAGE_SCROLL_PIN_KEY, null)
