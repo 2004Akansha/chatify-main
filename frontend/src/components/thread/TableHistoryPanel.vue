@@ -40,14 +40,21 @@ const tables = computed(() => {
 function openTable(messageId: string) {
   emit('jumpTo', messageId)
 }
-function openTableFullscreen(message: ChatifyMessage) {
+
+function openTableFullscreen() {
   sessionStorage.setItem(
-    `chatify-table-${message.id}`,
-    JSON.stringify(message),
+    'chatify-all-tables',
+    JSON.stringify(
+      tables.value.map((item) => ({
+        message: item.message,
+        table: item.table,
+      })),
+    ),
   )
 
-  window.location.href = `/tables/${message.id}`
+  window.location.href = '/tables'
 }
+
 function closePanel() {
   emit('close')
 }
@@ -58,76 +65,150 @@ function closePanel() {
     v-if="tables.length > 0"
     class="chatify-table-history"
   >
+
+    <!-- HEADER -->
     <div class="chatify-table-history-header">
 
-  <div class="chatify-table-history-title">
-    <h3>Tables in this chat</h3>
+      <div class="chatify-table-history-title">
 
-    <span class="chatify-table-history-count">
-      {{ tables.length }}
-    </span>
-  </div>
+        <h3>
+          Tables in this chat
+        </h3>
 
-  <button
-    type="button"
-    class="chatify-table-history-close"
-    title="Close"
-    @click="closePanel"
-  >
-    ×
-  </button>
+        <span class="chatify-table-history-count">
+          {{ tables.length }}
+        </span>
 
-</div>
+      </div>
 
+
+      <div class="chatify-table-history-actions">
+
+        <!-- OPEN ALL TABLES -->
+        <button
+          type="button"
+          class="chatify-table-history-fullscreen"
+          title="Open all tables"
+          @click="openTableFullscreen"
+        >
+          ⛶
+        </button>
+
+        <!-- CLOSE -->
+        <button
+          type="button"
+          class="chatify-table-history-close"
+          title="Close"
+          @click="closePanel"
+        >
+          ×
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- TABLE LIST -->
     <div class="chatify-table-history-list">
+
       <div
         v-for="(item, index) in tables"
         :key="item.message.id"
         class="chatify-table-history-item"
         @click="openTable(item.message.id)"
-        >
-        <div class="chatify-table-history-item-header">
-        <span>
-            Table {{ index + 1 }}
-        </span>
+      >
 
-        <button
-            type="button"
-            class="chatify-table-history-fullscreen"
-            title="Open table"
-            @click.stop="openTableFullscreen(item.message)"
-        >
-            ⛶
-        </button>
+        <div class="chatify-table-history-item-header">
+
+          <span>
+            Table {{ index + 1 }}
+          </span>
+
         </div>
 
+
         <div class="chatify-table-history-scroll">
+
           <table class="chatify-table-history-table">
+
             <thead>
+
               <tr>
+
                 <th
-                  v-for="(header, headerIndex) in item.table.headers"
+                  v-for="(
+                    header,
+                    headerIndex
+                  ) in item.table.headers"
                   :key="headerIndex"
                 >
                   {{ header }}
                 </th>
+
               </tr>
+
             </thead>
 
+
             <tbody>
-              <tr>
-                <td
-                  v-for="(value, valueIndex) in item.table.values"
-                  :key="valueIndex"
-                >
-                  {{ value }}
-                </td>
-              </tr>
-            </tbody>
+
+  <template
+    v-if="
+      item.table.rows &&
+      item.table.rows.length > 0
+    "
+  >
+
+    <tr
+      v-for="(
+        row,
+        rowIndex
+      ) in item.table.rows"
+      :key="rowIndex"
+    >
+
+      <td
+        v-for="(
+          value,
+          valueIndex
+        ) in row"
+        :key="valueIndex"
+      >
+        {{ value }}
+      </td>
+
+    </tr>
+
+  </template>
+
+
+  <!-- OLD TABLE FORMAT -->
+
+  <tr v-else>
+
+    <td
+      v-for="(
+        value,
+        valueIndex
+      ) in item.table.values"
+      :key="valueIndex"
+    >
+      {{ value }}
+    </td>
+
+  </tr>
+
+</tbody>
+
           </table>
+
         </div>
+
       </div>
+
     </div>
+
   </section>
 </template>
 
@@ -238,13 +319,6 @@ function closePanel() {
   font-weight: 600;
 }
 
-.chatify-table-history-view {
-  font-size: 10px;
-  font-weight: 500;
-
-  color: #64748b;
-}
-
 .chatify-table-history-scroll {
   width: 100%;
 
@@ -290,6 +364,13 @@ function closePanel() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.chatify-table-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .chatify-table-history-close {

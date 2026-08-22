@@ -10,6 +10,8 @@ use Chatify\Console\PublishCommand;
 use Chatify\Contracts\RecipientResolver;
 use Chatify\Models\Conversation;
 use Chatify\Models\Message;
+use Chatify\Events\MessageSent;
+use Chatify\Listeners\ProcessMessageWorkflows;
 use Chatify\Policies\ConversationPolicy;
 use Chatify\Policies\MessagePolicy;
 use Chatify\Services\DefaultRecipientResolver;
@@ -21,6 +23,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Event;
+use Chatify\Console\ProcessRemindersCommand;
 
 class ChatifyServiceProvider extends ServiceProvider
 {
@@ -45,12 +49,19 @@ class ChatifyServiceProvider extends ServiceProvider
         $this->loadRoutes();
         $this->loadBroadcastChannels();
 
+        Event::listen(
+            MessageSent::class,
+            ProcessMessageWorkflows::class
+        );
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 BuildCommand::class,
                 InstallCommand::class,
                 PublishCommand::class,
+                ProcessRemindersCommand::class,
             ]);
+
             $this->setPublishes();
         }
     }

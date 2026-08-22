@@ -185,4 +185,9 @@ return [
         'query_parameter' => 'locale',
         'user_attribute' => 'locale',
     ],
+
+    'workflow_bots' => [
+        'reminder' => env('REMINDER_BOT_USER_ID'),
+    ],
+    
 ];

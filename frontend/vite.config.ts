@@ -5,13 +5,16 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
-    'process.env': '{}',
+    'process.env': {},
   },
+
   css: {
     postcss: './postcss.config.js',
   },
+
   build: {
     lib: {
       entry: resolve(__dirname, 'src/main.ts'),
@@ -19,9 +22,13 @@ export default defineConfig({
       formats: ['iife'],
       fileName: () => 'chatify.js',
     },
+
     outDir: resolve(__dirname, '../dist'),
+
     emptyOutDir: false,
+
     cssCodeSplit: false,
+
     rollupOptions: {
       output: {
         assetFileNames: 'chatify.css',
@@ -29,6 +36,7 @@ export default defineConfig({
       },
     },
   },
+
   test: {
     environment: 'jsdom',
     globals: true,

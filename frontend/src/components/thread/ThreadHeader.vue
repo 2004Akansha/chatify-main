@@ -241,14 +241,48 @@ function openInfo(conversation: ChatifyConversation) {
       </div>
     </div>
 
+    <!-- =====================================================
+     AI BOT BUTTON
+====================================================== -->
+
+<button
+  type="button"
+  class="chatify:flex chatify:h-9 chatify:w-9 chatify:items-center chatify:justify-center chatify:rounded-full chatify:hover:bg-chatify-border"
+  aria-label="AI Bots"
+  title="AI Bots"
+  @click="uiStore.openAiBotsPage(conversation.id)"
+>
+  <span
+    class="chatify:text-lg chatify:leading-none"
+    aria-hidden="true"
+  >
+    🤖
+  </span>
+</button>
+
+
+    <!-- =====================================================
+         SEARCH BUTTON
+    ====================================================== -->
+
     <button
       type="button"
       class="chatify:rounded-full chatify:p-2 chatify:hover:bg-chatify-border"
       :aria-label="$t('ui.thread.header.search')"
       @click="uiStore.openMessageSearch()"
     >
-      <svg class="chatify:h-5 chatify:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      <svg
+        class="chatify:h-5 chatify:w-5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+        />
       </svg>
     </button>
   </header>

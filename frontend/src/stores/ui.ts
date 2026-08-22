@@ -2,9 +2,17 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { ModalName } from '../types'
 
+export type PageName =
+  | 'aiBots'
+  | null
+
 export const useUiStore = defineStore('ui', () => {
   const activeModal = ref<ModalName>(null)
   const modalContext = ref<Record<string, unknown>>({})
+
+  const activePage = ref<'aiBots' | null>(null)
+  const pageContext = ref<Record<string, unknown>>({})
+
   const showThreadOnMobile = ref(false)
   const composerDraft = ref('')
   const messageSearchOpen = ref(false)
@@ -17,6 +25,18 @@ export const useUiStore = defineStore('ui', () => {
   function closeModal() {
     activeModal.value = null
     modalContext.value = {}
+  }
+
+  function openAiBotsPage(conversationId: string) {
+    activePage.value = 'aiBots'
+    pageContext.value = {
+      conversationId,
+    }
+  }
+
+  function closePage() {
+    activePage.value = null
+    pageContext.value = {}
   }
 
   function openMessageSearch() {
@@ -39,18 +59,35 @@ export const useUiStore = defineStore('ui', () => {
     composerDraft.value = value
   }
 
-  return {
+    return {
+    // Modal state
     activeModal,
     modalContext,
+
+    // Page state
+    activePage,
+    pageContext,
+
+    // Mobile/thread state
     showThreadOnMobile,
     composerDraft,
     messageSearchOpen,
+
+    // Modal actions
     openModal,
     closeModal,
+
+    // Page actions
+    openAiBotsPage,
+    closePage,
+
+    // Other actions
     openMessageSearch,
     closeMessageSearch,
+
     showThread,
     hideThread,
+    
     setComposerDraft,
   }
 })

@@ -1,6 +1,7 @@
 export interface ParsedTable {
   headers: string[]
   values: string[]
+  rows?: string[][]
 }
 
 export function parseMessageTable(
@@ -36,8 +37,26 @@ export function parseMessageTable(
     return null
   }
 
+  /*
+   * The original Chatify table format contains
+   * one row of values.
+   *
+   * Example:
+   *
+   * headers = ["Name", "Age"]
+   * values  = ["Akansha", "22"]
+   *
+   * We convert it to:
+   *
+   * rows = [
+   *   ["Akansha", "22"]
+   * ]
+   */
+  const rows: string[][] = [values]
+
   return {
     headers,
     values,
+    rows,
   }
 }
