@@ -9,15 +9,9 @@ import { ref } from 'vue'
 |--------------------------------------------------------------------------
 */
 
-type AiBot = {
-  id: number
-  name: string
-  model: string
-  prompt: string
-  temperature: number
-  enabled: boolean
-}
-
+import type {
+  AiBot,
+} from '../../types/ai-bot'
 
 /*
 |--------------------------------------------------------------------------
@@ -70,6 +64,17 @@ function selectBot(
 
 }
 
+function getBotDescription(
+  bot: AiBot,
+) {
+
+  if (bot.type === 'workflow') {
+    return `Workflow: ${bot.workflow}`
+  }
+
+  return bot.model
+
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -235,7 +240,7 @@ function addBot() {
               </strong>
 
               <small>
-                {{ bot.model }}
+                {{ getBotDescription(bot) }}
               </small>
 
             </span>

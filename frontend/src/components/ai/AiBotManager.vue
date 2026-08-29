@@ -1,22 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AddAiBotModal from './AddAiBotModal.vue'
-
-
 /*
 |--------------------------------------------------------------------------
 | AI BOT TYPE
 |--------------------------------------------------------------------------
 */
 
-export type AiBot = {
-  id: number
-  name: string
-  model: string
-  prompt: string
-  temperature: number
-  enabled: boolean
-}
+import type {
+  AiBot,
+} from '../../types/ai-bot'
 
 const { conversationId } = defineProps<{
   conversationId: string
@@ -37,6 +30,8 @@ const bots = ref<AiBot[]>([
 
     name: 'Coding Assistant',
 
+    type: 'llm',
+
     model: 'qwen2.5-coder:14b',
 
     prompt:
@@ -51,6 +46,8 @@ const bots = ref<AiBot[]>([
     id: 2,
 
     name: 'Study Assistant',
+
+    type: 'llm',
 
     model: 'qwen2.5:14b',
 
@@ -67,12 +64,26 @@ const bots = ref<AiBot[]>([
 
     name: 'SQL Expert',
 
+    type: 'llm',
+
     model: 'qwen2.5-coder:14b',
 
     prompt:
       'You are an expert SQL assistant. Help users write, debug, optimize and explain SQL queries.',
 
     temperature: 0.5,
+
+    enabled: true,
+  },
+
+  {
+    id: 4,
+
+    name: 'Reminder Bot',
+
+    type: 'workflow',
+
+    workflow: 'reminder',
 
     enabled: true,
   },
@@ -91,6 +102,7 @@ const bots = ref<AiBot[]>([
 
 const chatBotIds = ref<number[]>([
   1,
+  4,
 ])
 
 
@@ -182,6 +194,18 @@ const availableBots = computed(() => {
 function selectBot(bot: AiBot) {
 
   selectedBotId.value = bot.id
+
+}
+
+function getBotDescription(
+  bot: AiBot,
+) {
+
+  if (bot.type === 'workflow') {
+    return `Workflow: ${bot.workflow}`
+  }
+
+  return bot.model
 
 }
 
@@ -471,7 +495,7 @@ function closeAddBotModal() {
             </strong>
 
             <span>
-              {{ bot.model }}
+              {{ getBotDescription(bot) }}
             </span>
 
           </div>
@@ -554,7 +578,11 @@ function closeAddBotModal() {
           </h1>
 
           <p>
-            AI Bot Configuration
+            {{
+              selectedBot.type === 'workflow'
+                ? 'Workflow Configuration'
+                : 'AI Bot Configuration'
+            }}
           </p>
 
         </div>
@@ -603,113 +631,193 @@ function closeAddBotModal() {
 
 
       <!-- =================================================
-           SYSTEM PROMPT
+          LLM SETTINGS
       ================================================== -->
 
-      <div class="form-group">
+      <template v-if="selectedBot.type === 'llm'">
 
-        <label>
-          System Prompt
-        </label>
+        <!-- =================================================
+            SYSTEM PROMPT
+        ================================================== -->
 
-        <textarea
-          v-model="selectedBot.prompt"
-          rows="9"
-          placeholder="Enter instructions for the AI bot..."
-        />
-
-        <small>
-          This prompt controls how the AI bot behaves
-          when responding in the chat.
-        </small>
-
-      </div>
-
-
-      <!-- =================================================
-           MODEL
-      ================================================== -->
-
-      <div class="form-group">
-
-        <label>
-          AI Model
-        </label>
-
-        <select
-          v-model="selectedBot.model"
-        >
-
-          <option
-            value="qwen2.5-coder:14b"
-          >
-            qwen2.5-coder:14b
-          </option>
-
-          <option
-            value="qwen2.5:14b"
-          >
-            qwen2.5:14b
-          </option>
-
-          <option
-            value="llama3.2"
-          >
-            llama3.2
-          </option>
-
-        </select>
-
-      </div>
-
-
-      <!-- =================================================
-           TEMPERATURE
-      ================================================== -->
-
-      <div class="form-group">
-
-        <div class="temperature-header">
+        <div class="form-group">
 
           <label>
-            Temperature
+            System Prompt
           </label>
 
-          <span class="temperature-value">
-            {{ selectedBot.temperature }}
-          </span>
+          <textarea
+            v-model="selectedBot.prompt"
+            rows="9"
+            placeholder="Enter instructions for the AI bot..."
+          />
+
+          <small>
+            This prompt controls how the AI bot behaves
+            when responding in the chat.
+          </small>
 
         </div>
 
 
-        <input
-          v-model.number="
-            selectedBot.temperature
-          "
-          type="range"
-          min="0"
-          max="2"
-          step="0.1"
-        />
+        <!-- =================================================
+            MODEL
+        ================================================== -->
 
+        <div class="form-group">
 
-        <div class="temperature-labels">
+          <label>
+            AI Model
+          </label>
 
-          <span>
-            Precise
-          </span>
+          <select
+            v-model="selectedBot.model"
+          >
 
-          <span>
-            Balanced
-          </span>
+            <option value="qwen2.5-coder:14b">
+              qwen2.5-coder:14b
+            </option>
 
-          <span>
-            Creative
-          </span>
+            <option value="qwen2.5:14b">
+              qwen2.5:14b
+            </option>
+
+            <option value="llama3.2">
+              llama3.2
+            </option>
+
+          </select>
 
         </div>
 
-      </div>
+
+        <!-- =================================================
+            TEMPERATURE
+        ================================================== -->
+
+        <div class="form-group">
+
+          <div class="temperature-header">
+
+            <label>
+              Temperature
+            </label>
+
+            <span class="temperature-value">
+              {{ selectedBot.temperature }}
+            </span>
+
+          </div>
+
+
+          <input
+            v-model.number="selectedBot.temperature"
+            type="range"
+            min="0"
+            max="2"
+            step="0.1"
+          />
+
+
+          <div class="temperature-labels">
+
+            <span>
+              Precise
+            </span>
+
+            <span>
+              Balanced
+            </span>
+
+            <span>
+              Creative
+            </span>
+
+          </div>
+
+        </div>
+
+      </template>
+
+      <!-- =================================================
+          WORKFLOW SETTINGS
+      ================================================== -->
+
+      <template v-if="selectedBot.type === 'workflow'">
+
+        <!-- WORKFLOW -->
+
+        <div class="form-group">
+
+          <label>
+            Workflow
+          </label>
+
+          <input
+            :value="selectedBot.workflow"
+            type="text"
+            readonly
+          />
+
+          <small>
+            This bot uses a rules-based workflow.
+            No LLM or AI model is required.
+          </small>
+
+        </div>
+
+
+        <!-- REMINDER TRIGGER -->
+
+        <div
+          v-if="selectedBot.workflow === 'reminder'"
+          class="form-group"
+        >
+
+          <label>
+            Trigger
+          </label>
+
+          <input
+            value='When user says "remind me"'
+            type="text"
+            readonly
+          />
+
+          <small>
+            The workflow detects reminder commands,
+            creates a reminder, and sends a chat
+            message when the reminder is due.
+          </small>
+
+        </div>
+
+
+        <!-- SUPPORTED FORMAT -->
+
+        <div
+          v-if="selectedBot.workflow === 'reminder'"
+          class="form-group"
+        >
+
+          <label>
+            Supported Format
+          </label>
+
+          <textarea
+            readonly
+            rows="5"
+            value="Remind me to submit the report tomorrow at 10 AM"
+          />
+
+          <small>
+            The current implementation uses deterministic
+            rules for parsing reminder commands.
+          </small>
+
+        </div>
+
+      </template>
 
 
       <!-- =================================================
@@ -730,14 +838,21 @@ function closeAddBotModal() {
           />
 
           <span>
-            Enable this AI bot
+            {{
+              selectedBot.type === 'workflow'
+                ? 'Enable this workflow bot'
+                : 'Enable this AI bot'
+            }}
           </span>
 
         </label>
 
         <small>
-          Disabled bots remain members of the chat
-          but will not respond.
+          {{
+            selectedBot.type === 'workflow'
+              ? 'Disabled workflow bots remain members of the chat but their workflows will not run.'
+              : 'Disabled AI bots remain members of the chat but will not respond.'
+          }}
         </small>
 
       </div>

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+} from 'vue'
 import { storeToRefs } from 'pinia'
 import { useConfigStore } from '../../stores/config'
 import { useConnectionStore } from '../../stores/connection'
@@ -15,11 +19,81 @@ const configStore = useConfigStore()
 const connectionStore = useConnectionStore()
 const uiStore = useUiStore()
 const conversationsStore = useConversationsStore()
+
 const { user, groupsEnabled } = storeToRefs(configStore)
 const { sidebarTab } = storeToRefs(conversationsStore)
 const { uiState } = storeToRefs(connectionStore)
 
 const sidebarSubtitle = computed(() => sidebarSubtitleLabel(uiState.value))
+
+let reminderInterval:
+  ReturnType<typeof setInterval>
+  | undefined
+
+async function processDueReminders() {
+  try {
+    const csrfToken = document
+      .querySelector('meta[name="csrf-token"]')
+      ?.getAttribute('content')
+
+    const response = await fetch(
+      '/api/chatify/v1/reminders/process',
+      {
+        method: 'POST',
+
+        credentials: 'include',
+
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+
+          ...(csrfToken
+            ? {
+                'X-CSRF-TOKEN': csrfToken,
+              }
+            : {}),
+        },
+      },
+    )
+
+    if (!response.ok) {
+      throw new Error(
+        `Reminder processing failed: ${response.status}`,
+      )
+    }
+  } catch (error) {
+    console.error(
+      'Failed to process reminders:',
+      error,
+    )
+  }
+}
+
+onMounted(() => {
+
+  /*
+   * Run once immediately.
+   *
+   * This prevents waiting 10 seconds
+   * after opening Chatify.
+   */
+  processDueReminders()
+
+  /*
+   * Then check every 10 seconds.
+   */
+  reminderInterval = setInterval(
+    processDueReminders,
+    10000,
+  )
+})
+
+onBeforeUnmount(() => {
+  if (reminderInterval !== undefined) {
+  clearInterval(reminderInterval)
+}
+})
+
 </script>
 
 <template>

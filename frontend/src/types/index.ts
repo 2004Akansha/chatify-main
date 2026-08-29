@@ -266,7 +266,6 @@ export type ModalName =
   | 'newChat'
   | 'settings'
   | 'forwardMessage'
-  | 'aiBots'
   | null
 
 export type GroupInfoView = 'main' | 'members' | 'media'

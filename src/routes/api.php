@@ -11,6 +11,7 @@ use Chatify\Http\Controllers\Api\LinkPreviewController;
 use Chatify\Http\Controllers\Api\ConversationController;
 use Chatify\Http\Controllers\Api\FavoriteController;
 use Chatify\Http\Controllers\Api\MessageController;
+use Chatify\Http\Controllers\Api\ReminderController;
 use Chatify\Http\Controllers\Api\PresenceController;
 use Chatify\Http\Controllers\Api\TranslationsController;
 use Chatify\Http\Controllers\Api\TypingController;
@@ -63,6 +64,10 @@ Route::middleware($apiMiddleware)
             ->middleware('throttle:chatify-messages');
         Route::post('conversations/{conversation}/messages', [MessageController::class, 'store'])
             ->middleware('throttle:chatify-messages');
+        Route::post(
+            '/reminders/process',
+            [ReminderController::class, 'process'],
+        );
         Route::patch('messages/{message}', [MessageController::class, 'update'])
             ->middleware('throttle:chatify-messages');
         Route::delete('messages/{message}', [MessageController::class, 'destroy']);

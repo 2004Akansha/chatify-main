@@ -36,7 +36,7 @@ import NewChatModal from './modals/NewChatModal.vue'
 import SettingsModal from './modals/SettingsModal.vue'
 import ConfirmDialog from './ui/ConfirmDialog.vue'
 import ToastHost from './ui/ToastHost.vue'
-import AiBotModal from './modals/AiBotModal.vue'
+
 
 const props = defineProps<{
   config: BootConfig
@@ -373,7 +373,6 @@ watch(
   <NewChatModal />
   <ForwardMessageModal />
   <SettingsModal />
-  <AiBotModal />
   <ConfirmDialog />
   <ToastHost />
 </template>

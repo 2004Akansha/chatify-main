@@ -13,6 +13,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 final class MessageService
 {
@@ -20,50 +21,121 @@ final class MessageService
         private readonly BlockService $blockService,
     ) {}
 
-    public function send(Conversation $conversation, Model $sender, SendMessageData $data): Message
-    {
-        $message = ChatifyModels::messageClass()::query()->create([
-            'id' => (string) Str::uuid(),
-            'conversation_id' => $conversation->id,
-            'user_id' => $sender->getKey(),
-            'body' => $data->body !== null ? strip_tags($data->body) : null,
-            'attachment' => $data->attachmentMeta,
-            'reply_to_message_id' => $data->replyToMessageId,
-            'forwarded_from_message_id' => $data->forwardedFromMessageId,
-        ]);
+    public function send(
+    Conversation $conversation,
+    Model $sender,
+    SendMessageData $data
+): Message {
+    return DB::transaction(function () use (
+        $conversation,
+        $sender,
+        $data
+    ) {
+        /*
+         * Lock the conversation row so two messages
+         * cannot receive the same sequence number.
+         */
+        $lockedConversation = Conversation::query()
+            ->whereKey($conversation->id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
-        return $message->load(['sender', 'replyTo.sender', 'forwardedFrom.sender']);
-    }
+        /*
+         * Increment the sequence.
+         */
+        $lockedConversation->increment(
+            'last_message_sequence'
+        );
+
+        $sequence = $lockedConversation
+            ->last_message_sequence;
+
+        /*
+         * Create the message.
+         */
+        $message = ChatifyModels::messageClass()::query()
+            ->create([
+                'id' => (string) Str::uuid(),
+                'conversation_id' => $conversation->id,
+                'sequence' => $sequence,
+                'user_id' => $sender->getKey(),
+                'body' => $data->body !== null
+                    ? strip_tags($data->body)
+                    : null,
+                'attachment' => $data->attachmentMeta,
+                'reply_to_message_id' =>
+                    $data->replyToMessageId,
+                'forwarded_from_message_id' =>
+                    $data->forwardedFromMessageId,
+            ]);
+
+        return $message->load([
+            'sender',
+            'replyTo.sender',
+            'forwardedFrom.sender',
+        ]);
+    });
+}
 
     public function sendSystemMessage(
-        Conversation $conversation,
-        Model $actor,
-        string $event,
-        array $targetUserIds,
-        string $body,
-    ): Message {
-        $message = ChatifyModels::messageClass()::query()->create([
-            'id' => (string) Str::uuid(),
-            'conversation_id' => $conversation->id,
-            'user_id' => $actor->getKey(),
-            'kind' => 'system',
-            'body' => $body,
-            'system_event' => [
-                'event' => $event,
-                'actor_user_id' => (int) $actor->getKey(),
-                'target_user_ids' => array_values(array_map('intval', $targetUserIds)),
-            ],
+    Conversation $conversation,
+    Model $actor,
+    string $event,
+    array $targetUserIds,
+    string $body,
+): Message {
+    return DB::transaction(function () use (
+        $conversation,
+        $actor,
+        $event,
+        $targetUserIds,
+        $body
+    ) {
+        $lockedConversation = Conversation::query()
+            ->whereKey($conversation->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $lockedConversation->increment(
+            'last_message_sequence'
+        );
+
+        $sequence = $lockedConversation
+            ->last_message_sequence;
+
+        $message = ChatifyModels::messageClass()::query()
+            ->create([
+                'id' => (string) Str::uuid(),
+                'conversation_id' => $conversation->id,
+                'sequence' => $sequence,
+                'user_id' => $actor->getKey(),
+                'kind' => 'system',
+                'body' => $body,
+                'system_event' => [
+                    'event' => $event,
+                    'actor_user_id' =>
+                        (int) $actor->getKey(),
+                    'target_user_ids' => array_values(
+                        array_map(
+                            'intval',
+                            $targetUserIds
+                        )
+                    ),
+                ],
+            ]);
+
+        return $message->load([
+            'sender',
+            'replyTo.sender',
         ]);
-
-        return $message->load(['sender', 'replyTo.sender']);
-    }
-
+    });
+}
     public function forConversation(Conversation $conversation, ?int $viewerId = null): Builder
     {
         $query = ChatifyModels::messageClass()::query()
             ->forConversation($conversation->id)
             ->with(['sender', 'replyTo.sender', 'forwardedFrom.sender'])
-            ->latest();
+            ->orderBy('sequence', 'asc');
 
         if ($viewerId !== null) {
             $query->whereNotIn('id', function ($sub) use ($viewerId) {

@@ -22,7 +22,7 @@ class ProcessMessageWorkflows
         $message = $event->message;
 
         // We will replace SENDER_FIELD after checking your log.
-        $senderId = $message->SENDER_FIELD;
+        $senderId = $message->user_id;
 
         if ($this->workflowBotService->isWorkflowBot($senderId)) {
             Log::info('Workflow bot ignored', [

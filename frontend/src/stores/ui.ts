@@ -10,7 +10,7 @@ export const useUiStore = defineStore('ui', () => {
   const activeModal = ref<ModalName>(null)
   const modalContext = ref<Record<string, unknown>>({})
 
-  const activePage = ref<'aiBots' | null>(null)
+  const activePage = ref<PageName>(null)
   const pageContext = ref<Record<string, unknown>>({})
 
   const showThreadOnMobile = ref(false)
